@@ -33,7 +33,7 @@ func buildClient() *http.Client {
 	} else {
 		tr.Proxy = http.ProxyFromEnvironment
 	}
-	return &http.Client{Transport: tr, Timeout: 60 * time.Second}
+	return &http.Client{Transport: tr, Timeout: 300 * time.Second}
 }
 
 type baseResp struct {

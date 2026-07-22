@@ -46,12 +46,12 @@ video-to-video. A shared "upload image" affordance feeds both the Video (i2v) an
 
 ## Build phases
 
-1. **Relocate** current video tool into this repo + first commit. ✅ (this session)
-2. Refactor server into tabbed shell + shared API client.
-3. **Image** tab (simplest sync path).
-4. **Speech** tab (hex → binary decode).
-5. **Music** tab.
-6. Image-input wiring: Video i2v + Image i2i.
+1. **Relocate** current video tool into this repo + first commit. ✅
+2. Refactor server into tabbed shell + shared API client. ✅
+3. **Image** tab (simplest sync path). ✅
+4. **Speech** tab (hex → binary decode). ✅
+5. **Music** tab. ✅ (needs long client timeout — music takes ~2 min)
+6. Image-input wiring: Video i2v + Image i2i. — pending
 
 ## Non-goals (v1)
 

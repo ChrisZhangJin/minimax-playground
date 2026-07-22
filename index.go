@@ -5,7 +5,7 @@ const indexHTML = `<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Video Generator</title>
+<title>MiniMax Playground</title>
 <style>
   :root { color-scheme: dark; }
   * { box-sizing: border-box; }
@@ -15,97 +15,246 @@ const indexHTML = `<!DOCTYPE html>
     display: flex; justify-content: center; padding: 32px 16px;
   }
   .wrap { width: 100%; max-width: 720px; }
-  h1 { font-size: 20px; margin: 0 0 20px; font-weight: 600; }
+  h1 { font-size: 20px; margin: 0 0 4px; font-weight: 600; }
+  .sub { font-size: 13px; color: #6b7280; margin: 0 0 20px; }
+  .tabs { display: flex; gap: 4px; margin-bottom: 20px; border-bottom: 1px solid #2a2e37; }
+  .tab {
+    padding: 10px 16px; font-size: 14px; color: #9aa0a6; cursor: pointer;
+    border: 0; background: none; border-bottom: 2px solid transparent;
+  }
+  .tab.active { color: #e6e8eb; border-bottom-color: #3b82f6; }
+  .panel { display: none; }
+  .panel.active { display: block; }
   label { display: block; font-size: 13px; color: #9aa0a6; margin: 14px 0 6px; }
-  textarea, select {
+  textarea, select, input[type=text], input[type=file] {
     width: 100%; background: #1a1d23; color: #e6e8eb;
     border: 1px solid #2a2e37; border-radius: 8px; padding: 10px 12px;
     font-size: 14px; font-family: inherit;
   }
-  textarea { min-height: 96px; resize: vertical; }
+  textarea { min-height: 88px; resize: vertical; }
   .row { display: flex; gap: 12px; }
   .row > div { flex: 1; }
-  button {
+  button.go {
     margin-top: 18px; width: 100%; padding: 12px;
     background: #3b82f6; color: #fff; border: 0; border-radius: 8px;
     font-size: 15px; font-weight: 600; cursor: pointer;
   }
-  button:disabled { background: #2a2e37; color: #6b7280; cursor: not-allowed; }
-  #log {
+  button.go:disabled { background: #2a2e37; color: #6b7280; cursor: not-allowed; }
+  .note { font-size: 12px; color: #f59e0b; margin-top: 8px; }
+  .log {
     margin-top: 20px; font-size: 13px; color: #9aa0a6;
     background: #1a1d23; border: 1px solid #2a2e37; border-radius: 8px;
-    padding: 12px; min-height: 44px; white-space: pre-wrap;
+    padding: 12px; min-height: 20px; white-space: pre-wrap;
   }
-  #log.error { color: #f87171; border-color: #7f1d1d; }
-  video { margin-top: 18px; width: 100%; border-radius: 8px; background: #000; display: none; }
-  a.dl { display: none; margin-top: 12px; color: #60a5fa; font-size: 13px; }
+  .log.error { color: #f87171; border-color: #7f1d1d; }
+  .result { margin-top: 16px; }
+  video, audio, img { width: 100%; border-radius: 8px; background: #000; display: block; margin-bottom: 8px; }
+  img { object-fit: contain; }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <h1>Video Generator</h1>
-  <label for="prompt">Prompt</label>
-  <textarea id="prompt" placeholder="Describe the video you want to generate..."></textarea>
-  <div class="row">
-    <div>
-      <label for="model">Model</label>
-      <select id="model">
-        <option value="MiniMax-Hailuo-2.3">MiniMax-Hailuo-2.3</option>
-        <option value="MiniMax-Hailuo-02" selected>MiniMax-Hailuo-02</option>
-        <option value="T2V-01-Director">T2V-01-Director</option>
-        <option value="T2V-01">T2V-01</option>
-      </select>
-    </div>
-    <div>
-      <label for="resolution">Resolution</label>
-      <select id="resolution">
-        <option value="768P" selected>768P</option>
-        <option value="720P">720P</option>
-        <option value="1080P">1080P</option>
-      </select>
-    </div>
-    <div>
-      <label for="duration">Duration (s)</label>
-      <select id="duration">
-        <option value="6" selected>6</option>
-        <option value="10">10</option>
-      </select>
-    </div>
+  <h1>MiniMax Playground</h1>
+  <p class="sub">Generate video, images, speech and music with one Token Plan key.</p>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="video">Video</button>
+    <button class="tab" data-tab="image">Image</button>
+    <button class="tab" data-tab="speech">Speech</button>
+    <button class="tab" data-tab="music">Music</button>
   </div>
-  <button id="go">Generate Video</button>
-  <div id="log">Enter a prompt and click Generate. Your daily quota is limited (3 videos/day).</div>
-  <video id="player" controls></video>
-  <a id="dl" class="dl" download>Download video</a>
+
+  <!-- VIDEO -->
+  <div class="panel active" id="panel-video">
+    <label>Prompt</label>
+    <textarea id="v-prompt" placeholder="Describe the video..."></textarea>
+    <div class="row">
+      <div>
+        <label>Model</label>
+        <select id="v-model">
+          <option value="MiniMax-Hailuo-2.3">MiniMax-Hailuo-2.3</option>
+          <option value="MiniMax-Hailuo-02" selected>MiniMax-Hailuo-02</option>
+          <option value="T2V-01-Director">T2V-01-Director</option>
+        </select>
+      </div>
+      <div>
+        <label>Resolution</label>
+        <select id="v-resolution">
+          <option value="768P" selected>768P</option>
+          <option value="720P">720P</option>
+          <option value="1080P">1080P</option>
+        </select>
+      </div>
+      <div>
+        <label>Duration (s)</label>
+        <select id="v-duration"><option value="6" selected>6</option><option value="10">10</option></select>
+      </div>
+    </div>
+    <button class="go" data-modal="video">Generate Video</button>
+    <div class="note">&#9888; Video is limited to 3 generations/day. Each takes 1-3 min.</div>
+    <div class="log" id="log-video">Enter a prompt and generate.</div>
+    <div class="result" id="result-video"></div>
+  </div>
+
+  <!-- IMAGE -->
+  <div class="panel" id="panel-image">
+    <label>Prompt</label>
+    <textarea id="i-prompt" placeholder="Describe the image..."></textarea>
+    <div class="row">
+      <div>
+        <label>Model</label>
+        <select id="i-model">
+          <option value="image-01" selected>image-01</option>
+          <option value="image-01-live">image-01-live</option>
+        </select>
+      </div>
+      <div>
+        <label>Aspect ratio</label>
+        <select id="i-aspect">
+          <option value="1:1" selected>1:1</option>
+          <option value="16:9">16:9</option>
+          <option value="9:16">9:16</option>
+          <option value="4:3">4:3</option>
+          <option value="3:4">3:4</option>
+        </select>
+      </div>
+      <div>
+        <label>Count</label>
+        <select id="i-n"><option>1</option><option>2</option><option>3</option><option>4</option></select>
+      </div>
+    </div>
+    <button class="go" data-modal="image">Generate Image</button>
+    <div class="log" id="log-image">Enter a prompt and generate.</div>
+    <div class="result" id="result-image"></div>
+  </div>
+
+  <!-- SPEECH -->
+  <div class="panel" id="panel-speech">
+    <label>Text</label>
+    <textarea id="s-text" placeholder="Text to speak aloud..."></textarea>
+    <div class="row">
+      <div>
+        <label>Model</label>
+        <select id="s-model">
+          <option value="speech-2.8-hd" selected>speech-2.8-hd</option>
+          <option value="speech-2.8-turbo">speech-2.8-turbo</option>
+        </select>
+      </div>
+      <div>
+        <label>Voice</label>
+        <select id="s-voice">
+          <option value="male-qn-qingse" selected>male-qn-qingse</option>
+          <option value="female-chengshu">female-chengshu</option>
+          <option value="female-tianmei">female-tianmei</option>
+        </select>
+      </div>
+      <div>
+        <label>Emotion</label>
+        <select id="s-emotion">
+          <option value="">(default)</option>
+          <option value="happy">happy</option>
+          <option value="sad">sad</option>
+          <option value="angry">angry</option>
+          <option value="calm">calm</option>
+        </select>
+      </div>
+    </div>
+    <button class="go" data-modal="speech">Generate Speech</button>
+    <div class="log" id="log-speech">Enter text and generate.</div>
+    <div class="result" id="result-speech"></div>
+  </div>
+
+  <!-- MUSIC -->
+  <div class="panel" id="panel-music">
+    <label>Prompt (style / mood)</label>
+    <textarea id="m-prompt" placeholder="e.g. upbeat indie folk, hopeful, acoustic guitar"></textarea>
+    <label>Lyrics (optional &mdash; leave empty to auto-generate)</label>
+    <textarea id="m-lyrics" placeholder="Leave empty and lyrics will be generated from the prompt."></textarea>
+    <label>Model</label>
+    <select id="m-model">
+      <option value="music-3.0" selected>music-3.0</option>
+      <option value="music-2.6">music-2.6</option>
+    </select>
+    <button class="go" data-modal="music">Generate Music</button>
+    <div class="log" id="log-music">Enter a prompt and generate.</div>
+    <div class="result" id="result-music"></div>
+  </div>
 </div>
+
 <script>
 const $ = (id) => document.getElementById(id);
-const btn = $("go"), log = $("log"), player = $("player"), dl = $("dl");
 
-function setLog(msg, isErr) {
-  log.textContent = msg;
-  log.classList.toggle("error", !!isErr);
+document.querySelectorAll(".tab").forEach((t) => {
+  t.addEventListener("click", () => {
+    document.querySelectorAll(".tab").forEach((x) => x.classList.remove("active"));
+    document.querySelectorAll(".panel").forEach((x) => x.classList.remove("active"));
+    t.classList.add("active");
+    $("panel-" + t.dataset.tab).classList.add("active");
+  });
+});
+
+function setLog(modal, msg, isErr) {
+  const el = $("log-" + modal);
+  el.textContent = msg;
+  el.classList.toggle("error", !!isErr);
+}
+function setResult(modal, html) { $("result-" + modal).innerHTML = html; }
+
+document.querySelectorAll("button.go").forEach((btn) => {
+  btn.addEventListener("click", () => run(btn.dataset.modal, btn));
+});
+
+function run(modal, btn) {
+  if (modal === "video") return runVideo(btn);
+  return runSync(modal, btn);
 }
 
-btn.addEventListener("click", () => {
-  const prompt = $("prompt").value.trim();
-  if (!prompt) { setLog("Please enter a prompt.", true); return; }
+async function runSync(modal, btn) {
+  const payloads = {
+    image: () => ({ prompt: $("i-prompt").value.trim(), model: $("i-model").value, aspect_ratio: $("i-aspect").value, n: parseInt($("i-n").value, 10) }),
+    speech: () => ({ text: $("s-text").value.trim(), model: $("s-model").value, voice_id: $("s-voice").value, emotion: $("s-emotion").value }),
+    music: () => ({ prompt: $("m-prompt").value.trim(), lyrics: $("m-lyrics").value.trim(), model: $("m-model").value }),
+  };
+  const body = payloads[modal]();
+  const primary = body.prompt !== undefined ? body.prompt : body.text;
+  if (!primary) { setLog(modal, "Please fill in the input first.", true); return; }
 
   btn.disabled = true;
-  player.style.display = "none";
-  dl.style.display = "none";
-  setLog("Starting...");
+  setResult(modal, "");
+  setLog(modal, "Generating...");
+  try {
+    const resp = await fetch("/api/" + modal, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(data.error || "request failed");
+    setLog(modal, "Done.");
+    if (modal === "image") {
+      setResult(modal, (data.urls || []).map((u) => '<img src="' + u + '">').join(""));
+    } else {
+      setResult(modal, '<audio controls src="' + data.audio + '"></audio>');
+    }
+  } catch (e) {
+    setLog(modal, "Error: " + e.message, true);
+  } finally {
+    btn.disabled = false;
+  }
+}
 
-  fetch("/api/generate", {
+function runVideo(btn) {
+  const prompt = $("v-prompt").value.trim();
+  if (!prompt) { setLog("video", "Please enter a prompt.", true); return; }
+  btn.disabled = true;
+  setResult("video", "");
+  setLog("video", "Starting...");
+  fetch("/api/video", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      prompt,
-      model: $("model").value,
-      resolution: $("resolution").value,
-      duration: parseInt($("duration").value, 10),
-    }),
+    body: JSON.stringify({ prompt, model: $("v-model").value, resolution: $("v-resolution").value, duration: parseInt($("v-duration").value, 10) }),
   }).then(async (resp) => {
-    if (!resp.ok) { throw new Error(await resp.text()); }
+    if (!resp.ok) throw new Error(await resp.text());
     const reader = resp.body.getReader();
     const decoder = new TextDecoder();
     let buf = "";
@@ -115,37 +264,33 @@ btn.addEventListener("click", () => {
       buf += decoder.decode(value, { stream: true });
       let idx;
       while ((idx = buf.indexOf("\n\n")) !== -1) {
-        const chunk = buf.slice(0, idx);
+        handleVideoEvent(buf.slice(0, idx));
         buf = buf.slice(idx + 2);
-        handleEvent(chunk);
       }
     }
   }).catch((e) => {
-    setLog("Error: " + e.message, true);
+    setLog("video", "Error: " + e.message, true);
     btn.disabled = false;
   });
-});
+}
 
-function handleEvent(chunk) {
+function handleVideoEvent(chunk) {
   let event = "message", data = "";
   for (const line of chunk.split("\n")) {
     if (line.startsWith("event: ")) event = line.slice(7);
     else if (line.startsWith("data: ")) data += line.slice(6);
   }
-  let payload = {};
-  try { payload = JSON.parse(data); } catch (_) {}
+  let p = {};
+  try { p = JSON.parse(data); } catch (_) {}
   if (event === "status") {
-    setLog(payload.message || "Working...");
+    setLog("video", p.message || "Working...");
   } else if (event === "error") {
-    setLog("Error: " + (payload.message || "unknown"), true);
-    btn.disabled = false;
+    setLog("video", "Error: " + (p.message || "unknown"), true);
+    document.querySelector('button.go[data-modal="video"]').disabled = false;
   } else if (event === "done") {
-    setLog("Done. Video ready below.");
-    player.src = payload.url;
-    player.style.display = "block";
-    dl.href = payload.url;
-    dl.style.display = "inline";
-    btn.disabled = false;
+    setLog("video", "Done. Video ready below.");
+    setResult("video", '<video controls src="' + p.url + '"></video><a href="' + p.url + '" download style="color:#60a5fa;font-size:13px">Download</a>');
+    document.querySelector('button.go[data-modal="video"]').disabled = false;
   }
 }
 </script>
