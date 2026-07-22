@@ -3,6 +3,7 @@
 
 # build artifacts
 video-gen
+playground
 *.exe
 
 # generated media

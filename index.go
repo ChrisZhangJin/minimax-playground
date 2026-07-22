@@ -6,51 +6,108 @@ const indexHTML = `<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MiniMax Playground</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-  :root { color-scheme: dark; }
+  :root {
+    color-scheme: dark;
+    --bg: #0b0c10;
+    --surface: #14161c;
+    --surface-2: #1a1d24;
+    --border: #262a33;
+    --fg: #e8eaed;
+    --fg-muted: #8b909a;
+    --fg-dim: #626873;
+    --primary: #7c3aed;
+    --secondary: #6366f1;
+    --accent: #ec4899;
+    --danger: #f87171;
+    --warn: #f59e0b;
+    --ring: #a78bfa;
+    --grad: linear-gradient(135deg, #7c3aed 0%, #ec4899 100%);
+    --radius: 10px;
+  }
   * { box-sizing: border-box; }
   body {
-    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    background: #0f1115; color: #e6e8eb; margin: 0;
-    display: flex; justify-content: center; padding: 32px 16px;
+    font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--fg); margin: 0;
+    display: flex; justify-content: center; padding: 40px 16px;
+    -webkit-font-smoothing: antialiased;
   }
   .wrap { width: 100%; max-width: 720px; }
-  h1 { font-size: 20px; margin: 0 0 4px; font-weight: 600; }
-  .sub { font-size: 13px; color: #6b7280; margin: 0 0 20px; }
-  .tabs { display: flex; gap: 4px; margin-bottom: 20px; border-bottom: 1px solid #2a2e37; }
+  h1 {
+    font-size: 24px; margin: 0 0 4px; font-weight: 700; letter-spacing: -0.02em;
+    background: var(--grad); -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent; width: fit-content;
+  }
+  .sub { font-size: 13px; color: var(--fg-muted); margin: 0 0 24px; }
+  .tabs { display: flex; gap: 2px; margin-bottom: 24px; border-bottom: 1px solid var(--border); }
   .tab {
-    padding: 10px 16px; font-size: 14px; color: #9aa0a6; cursor: pointer;
+    padding: 10px 18px; font-size: 14px; font-weight: 500; color: var(--fg-muted); cursor: pointer;
     border: 0; background: none; border-bottom: 2px solid transparent;
+    transition: color .2s ease, border-color .2s ease; font-family: inherit;
   }
-  .tab.active { color: #e6e8eb; border-bottom-color: #3b82f6; }
-  .panel { display: none; }
+  .tab:hover { color: var(--fg); }
+  .tab.active { color: var(--fg); border-image: var(--grad) 1; border-bottom-width: 2px; border-bottom-style: solid; }
+  .panel { display: none; animation: fade .25s ease; }
   .panel.active { display: block; }
-  label { display: block; font-size: 13px; color: #9aa0a6; margin: 14px 0 6px; }
+  @keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+  label { display: block; font-size: 13px; font-weight: 500; color: var(--fg-muted); margin: 16px 0 6px; }
   textarea, select, input[type=text], input[type=file] {
-    width: 100%; background: #1a1d23; color: #e6e8eb;
-    border: 1px solid #2a2e37; border-radius: 8px; padding: 10px 12px;
-    font-size: 14px; font-family: inherit;
+    width: 100%; background: var(--surface); color: var(--fg);
+    border: 1px solid var(--border); border-radius: var(--radius); padding: 11px 13px;
+    font-size: 14px; font-family: inherit; transition: border-color .2s ease, box-shadow .2s ease;
   }
-  textarea { min-height: 88px; resize: vertical; }
+  textarea:focus, select:focus, input:focus {
+    outline: none; border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(124,58,237,.25);
+  }
+  textarea { min-height: 92px; resize: vertical; line-height: 1.5; }
+  input[type=file] { cursor: pointer; color: var(--fg-muted); }
   .row { display: flex; gap: 12px; }
-  .row > div { flex: 1; }
+  .row > div { flex: 1; min-width: 0; }
   button.go {
-    margin-top: 18px; width: 100%; padding: 12px;
-    background: #3b82f6; color: #fff; border: 0; border-radius: 8px;
-    font-size: 15px; font-weight: 600; cursor: pointer;
+    margin-top: 20px; width: 100%; padding: 13px;
+    background: var(--grad); color: #fff; border: 0; border-radius: var(--radius);
+    font-size: 15px; font-weight: 600; cursor: pointer; font-family: inherit;
+    transition: filter .2s ease, transform .1s ease;
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   }
-  button.go:disabled { background: #2a2e37; color: #6b7280; cursor: not-allowed; }
-  .note { font-size: 12px; color: #f59e0b; margin-top: 8px; }
-  .hint { font-size: 12px; color: #6b7280; margin-top: 4px; }
+  button.go:hover:not(:disabled) { filter: brightness(1.1); }
+  button.go:active:not(:disabled) { transform: translateY(1px); }
+  button.go:disabled { background: var(--surface-2); color: var(--fg-dim); cursor: not-allowed; }
+  button.go:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+  .spinner {
+    width: 15px; height: 15px; border: 2px solid rgba(255,255,255,.35);
+    border-top-color: #fff; border-radius: 50%; animation: spin .7s linear infinite;
+    display: none;
+  }
+  button.go.loading .spinner { display: inline-block; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .note { font-size: 12px; color: var(--warn); margin-top: 10px; }
+  .hint { font-size: 12px; color: var(--fg-dim); margin-top: 5px; line-height: 1.5; }
   .log {
-    margin-top: 20px; font-size: 13px; color: #9aa0a6;
-    background: #1a1d23; border: 1px solid #2a2e37; border-radius: 8px;
-    padding: 12px; min-height: 20px; white-space: pre-wrap;
+    margin-top: 20px; font-size: 13px; color: var(--fg-muted);
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 12px 14px; min-height: 20px; white-space: pre-wrap;
+    display: flex; align-items: center; gap: 9px;
   }
-  .log.error { color: #f87171; border-color: #7f1d1d; }
+  .log.working { color: var(--fg); border-color: rgba(124,58,237,.4); }
+  .log.error { color: var(--danger); border-color: rgba(248,113,113,.4); }
+  .log .dot {
+    width: 8px; height: 8px; border-radius: 50%; background: var(--primary); flex: none;
+    display: none;
+  }
+  .log.working .dot { display: block; animation: pulse 1.2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { opacity: .35; transform: scale(.8); } 50% { opacity: 1; transform: scale(1.15); } }
   .result { margin-top: 16px; }
-  video, audio, img { width: 100%; border-radius: 8px; background: #000; display: block; margin-bottom: 8px; }
+  video, audio, img { width: 100%; border-radius: var(--radius); background: #000; display: block; margin-bottom: 8px; }
   img { object-fit: contain; }
+  .result a { color: var(--accent); font-size: 13px; text-decoration: none; }
+  .result a:hover { text-decoration: underline; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; }
+  }
 </style>
 </head>
 <body>
@@ -95,9 +152,9 @@ const indexHTML = `<!DOCTYPE html>
     <input type="file" id="v-image" accept="image/jpeg,image/png,image/webp">
     <div class="hint">Image-to-video: the video starts from this frame and animates according to your prompt. Any image works.</div>
     <div class="result" id="preview-video"></div>
-    <button class="go" data-modal="video">Generate Video</button>
+    <button class="go" data-modal="video"><span class="spinner"></span>Generate Video</button>
     <div class="note">&#9888; Video is limited to 3 generations/day. Each takes 1-3 min.</div>
-    <div class="log" id="log-video">Enter a prompt and generate.</div>
+    <div class="log" id="log-video"><span class="dot"></span><span class="msg">Enter a prompt and generate.</span></div>
     <div class="result" id="result-video"></div>
   </div>
 
@@ -132,8 +189,8 @@ const indexHTML = `<!DOCTYPE html>
     <input type="file" id="i-image" accept="image/jpeg,image/png">
     <div class="hint">Portrait subject reference only: upload a single frontal photo of a <b>person</b> to place them in a new scene described by your prompt. This is NOT general image editing or style transfer &mdash; landscapes or objects may be rejected or ignored.</div>
     <div class="result" id="preview-image"></div>
-    <button class="go" data-modal="image">Generate Image</button>
-    <div class="log" id="log-image">Enter a prompt and generate.</div>
+    <button class="go" data-modal="image"><span class="spinner"></span>Generate Image</button>
+    <div class="log" id="log-image"><span class="dot"></span><span class="msg">Enter a prompt and generate.</span></div>
     <div class="result" id="result-image"></div>
   </div>
 
@@ -168,8 +225,8 @@ const indexHTML = `<!DOCTYPE html>
         </select>
       </div>
     </div>
-    <button class="go" data-modal="speech">Generate Speech</button>
-    <div class="log" id="log-speech">Enter text and generate.</div>
+    <button class="go" data-modal="speech"><span class="spinner"></span>Generate Speech</button>
+    <div class="log" id="log-speech"><span class="dot"></span><span class="msg">Enter text and generate.</span></div>
     <div class="result" id="result-speech"></div>
   </div>
 
@@ -184,8 +241,8 @@ const indexHTML = `<!DOCTYPE html>
       <option value="music-3.0" selected>music-3.0</option>
       <option value="music-2.6">music-2.6</option>
     </select>
-    <button class="go" data-modal="music">Generate Music</button>
-    <div class="log" id="log-music">Enter a prompt and generate.</div>
+    <button class="go" data-modal="music"><span class="spinner"></span>Generate Music</button>
+    <div class="log" id="log-music"><span class="dot"></span><span class="msg">Enter a prompt and generate.</span></div>
     <div class="result" id="result-music"></div>
   </div>
 </div>
@@ -202,12 +259,18 @@ document.querySelectorAll(".tab").forEach((t) => {
   });
 });
 
-function setLog(modal, msg, isErr) {
+function setLog(modal, msg, state) {
   const el = $("log-" + modal);
-  el.textContent = msg;
-  el.classList.toggle("error", !!isErr);
+  el.querySelector(".msg").textContent = msg;
+  el.classList.toggle("error", state === "error");
+  el.classList.toggle("working", state === "working");
 }
 function setResult(modal, html) { $("result-" + modal).innerHTML = html; }
+function setBusy(btn, busy) {
+  btn.disabled = busy;
+  btn.classList.toggle("loading", busy);
+}
+function btnFor(modal) { return document.querySelector('button.go[data-modal="' + modal + '"]'); }
 
 // Holds the selected image as a base64 data URL, per modal.
 const uploaded = { video: "", image: "" };
@@ -246,11 +309,11 @@ async function runSync(modal, btn) {
   };
   const body = payloads[modal]();
   const primary = body.prompt !== undefined ? body.prompt : body.text;
-  if (!primary) { setLog(modal, "Please fill in the input first.", true); return; }
+  if (!primary) { setLog(modal, "Please fill in the input first.", "error"); return; }
 
-  btn.disabled = true;
+  setBusy(btn, true);
   setResult(modal, "");
-  setLog(modal, "Generating...");
+  setLog(modal, "Generating...", "working");
   try {
     const resp = await fetch("/api/" + modal, {
       method: "POST",
@@ -259,25 +322,25 @@ async function runSync(modal, btn) {
     });
     const data = await resp.json();
     if (!resp.ok) throw new Error(data.error || "request failed");
-    setLog(modal, "Done.");
+    setLog(modal, "Done.", "idle");
     if (modal === "image") {
       setResult(modal, (data.urls || []).map((u) => '<img src="' + u + '">').join(""));
     } else {
       setResult(modal, '<audio controls src="' + data.audio + '"></audio>');
     }
   } catch (e) {
-    setLog(modal, "Error: " + e.message, true);
+    setLog(modal, "Error: " + e.message, "error");
   } finally {
-    btn.disabled = false;
+    setBusy(btn, false);
   }
 }
 
 function runVideo(btn) {
   const prompt = $("v-prompt").value.trim();
-  if (!prompt) { setLog("video", "Please enter a prompt.", true); return; }
-  btn.disabled = true;
+  if (!prompt) { setLog("video", "Please enter a prompt.", "error"); return; }
+  setBusy(btn, true);
   setResult("video", "");
-  setLog("video", "Starting...");
+  setLog("video", "Starting...", "working");
   fetch("/api/video", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -298,8 +361,8 @@ function runVideo(btn) {
       }
     }
   }).catch((e) => {
-    setLog("video", "Error: " + e.message, true);
-    btn.disabled = false;
+    setLog("video", "Error: " + e.message, "error");
+    setBusy(btn, false);
   });
 }
 
@@ -312,14 +375,14 @@ function handleVideoEvent(chunk) {
   let p = {};
   try { p = JSON.parse(data); } catch (_) {}
   if (event === "status") {
-    setLog("video", p.message || "Working...");
+    setLog("video", p.message || "Working...", "working");
   } else if (event === "error") {
-    setLog("video", "Error: " + (p.message || "unknown"), true);
-    document.querySelector('button.go[data-modal="video"]').disabled = false;
+    setLog("video", "Error: " + (p.message || "unknown"), "error");
+    setBusy(btnFor("video"), false);
   } else if (event === "done") {
-    setLog("video", "Done. Video ready below.");
-    setResult("video", '<video controls src="' + p.url + '"></video><a href="' + p.url + '" download style="color:#60a5fa;font-size:13px">Download</a>');
-    document.querySelector('button.go[data-modal="video"]').disabled = false;
+    setLog("video", "Done. Video ready below.", "idle");
+    setResult("video", '<video controls src="' + p.url + '"></video><a href="' + p.url + '" download>Download</a>');
+    setBusy(btnFor("video"), false);
   }
 }
 </script>
