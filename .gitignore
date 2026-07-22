@@ -1,0 +1,15 @@
+# secrets
+.env
+
+# build artifacts
+video-gen
+*.exe
+
+# generated media
+*.mp4
+*.mp3
+*.wav
+*.png
+*.jpg
+*.jpeg
+*.webp

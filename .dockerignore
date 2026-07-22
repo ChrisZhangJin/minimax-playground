@@ -1,0 +1,8 @@
+.env
+video-gen
+audio.mp3
+*.mp4
+Dockerfile
+docker-compose.yaml
+.dockerignore
+.git
