@@ -41,6 +41,7 @@ const indexHTML = `<!DOCTYPE html>
   }
   button.go:disabled { background: #2a2e37; color: #6b7280; cursor: not-allowed; }
   .note { font-size: 12px; color: #f59e0b; margin-top: 8px; }
+  .hint { font-size: 12px; color: #6b7280; margin-top: 4px; }
   .log {
     margin-top: 20px; font-size: 13px; color: #9aa0a6;
     background: #1a1d23; border: 1px solid #2a2e37; border-radius: 8px;
@@ -90,8 +91,9 @@ const indexHTML = `<!DOCTYPE html>
         <select id="v-duration"><option value="6" selected>6</option><option value="10">10</option></select>
       </div>
     </div>
-    <label>First frame image (optional &mdash; image-to-video)</label>
+    <label>First frame image (optional)</label>
     <input type="file" id="v-image" accept="image/jpeg,image/png,image/webp">
+    <div class="hint">Image-to-video: the video starts from this frame and animates according to your prompt. Any image works.</div>
     <div class="result" id="preview-video"></div>
     <button class="go" data-modal="video">Generate Video</button>
     <div class="note">&#9888; Video is limited to 3 generations/day. Each takes 1-3 min.</div>
@@ -126,8 +128,9 @@ const indexHTML = `<!DOCTYPE html>
         <select id="i-n"><option>1</option><option>2</option><option>3</option><option>4</option></select>
       </div>
     </div>
-    <label>Character reference (optional &mdash; use a single frontal portrait)</label>
+    <label>Character reference (optional)</label>
     <input type="file" id="i-image" accept="image/jpeg,image/png">
+    <div class="hint">Portrait subject reference only: upload a single frontal photo of a <b>person</b> to place them in a new scene described by your prompt. This is NOT general image editing or style transfer &mdash; landscapes or objects may be rejected or ignored.</div>
     <div class="result" id="preview-image"></div>
     <button class="go" data-modal="image">Generate Image</button>
     <div class="log" id="log-image">Enter a prompt and generate.</div>
