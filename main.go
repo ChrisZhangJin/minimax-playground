@@ -44,6 +44,7 @@ type baseResp struct {
 type createReq struct {
 	Model           string `json:"model"`
 	Prompt          string `json:"prompt"`
+	FirstFrameImage string `json:"first_frame_image,omitempty"`
 	Duration        int    `json:"duration,omitempty"`
 	Resolution      string `json:"resolution,omitempty"`
 	PromptOptimizer bool   `json:"prompt_optimizer"`
@@ -147,10 +148,11 @@ func generateHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var in struct {
-		Prompt     string `json:"prompt"`
-		Model      string `json:"model"`
-		Resolution string `json:"resolution"`
-		Duration   int    `json:"duration"`
+		Prompt          string `json:"prompt"`
+		Model           string `json:"model"`
+		Resolution      string `json:"resolution"`
+		Duration        int    `json:"duration"`
+		FirstFrameImage string `json:"first_frame_image"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
 		http.Error(w, "bad request", http.StatusBadRequest)
@@ -188,6 +190,7 @@ func generateHandler(w http.ResponseWriter, r *http.Request) {
 	err := apiPost("/v1/video_generation", createReq{
 		Model:           in.Model,
 		Prompt:          in.Prompt,
+		FirstFrameImage: in.FirstFrameImage,
 		Duration:        in.Duration,
 		Resolution:      in.Resolution,
 		PromptOptimizer: true,
@@ -256,6 +259,7 @@ func imageHandler(w http.ResponseWriter, r *http.Request) {
 		Model       string `json:"model"`
 		AspectRatio string `json:"aspect_ratio"`
 		N           int    `json:"n"`
+		ImageFile   string `json:"image_file"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
 		writeErr(w, http.StatusBadRequest, "bad request")
@@ -275,20 +279,27 @@ func imageHandler(w http.ResponseWriter, r *http.Request) {
 		in.N = 1
 	}
 
-	var out struct {
-		Data struct {
-			ImageURLs []string `json:"image_urls"`
-		} `json:"data"`
-		BaseResp baseResp `json:"base_resp"`
-	}
-	err := apiPost("/v1/image_generation", map[string]any{
+	payload := map[string]any{
 		"model":            in.Model,
 		"prompt":           in.Prompt,
 		"aspect_ratio":     in.AspectRatio,
 		"n":                in.N,
 		"response_format":  "url",
 		"prompt_optimizer": true,
-	}, &out)
+	}
+	if strings.TrimSpace(in.ImageFile) != "" {
+		payload["subject_reference"] = []map[string]any{
+			{"type": "character", "image_file": in.ImageFile},
+		}
+	}
+
+	var out struct {
+		Data struct {
+			ImageURLs []string `json:"image_urls"`
+		} `json:"data"`
+		BaseResp baseResp `json:"base_resp"`
+	}
+	err := apiPost("/v1/image_generation", payload, &out)
 	if err != nil {
 		writeErr(w, http.StatusBadGateway, "request failed: "+err.Error())
 		return

@@ -40,9 +40,10 @@ Single Go binary, stdlib only, key loaded from `KEY` env var (falls back to `.en
 
 ## Image input (answers "改造现有图片")
 
-MiniMax supports **image → video** (`first_frame_image`) and **image → image**, but has no
-video-to-video. A shared "upload image" affordance feeds both the Video (i2v) and Image
-(i2i) tabs. Images pass as public URL or Base64 Data URL.
+MiniMax supports **image → video** (`first_frame_image`, any image as start frame) and
+**image → image** (`subject_reference` with `type: character` — a single frontal portrait,
+not arbitrary image editing), but has no video-to-video. The Video tab takes any first-frame
+image; the Image tab takes a character reference. Images pass as public URL or Base64 Data URL.
 
 ## Build phases
 
@@ -51,7 +52,7 @@ video-to-video. A shared "upload image" affordance feeds both the Video (i2v) an
 3. **Image** tab (simplest sync path). ✅
 4. **Speech** tab (hex → binary decode). ✅
 5. **Music** tab. ✅ (needs long client timeout — music takes ~2 min)
-6. Image-input wiring: Video i2v + Image i2i. — pending
+6. Image-input wiring: Video i2v + Image i2i. ✅
 
 ## Non-goals (v1)
 

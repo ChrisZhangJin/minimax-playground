@@ -90,6 +90,9 @@ const indexHTML = `<!DOCTYPE html>
         <select id="v-duration"><option value="6" selected>6</option><option value="10">10</option></select>
       </div>
     </div>
+    <label>First frame image (optional &mdash; image-to-video)</label>
+    <input type="file" id="v-image" accept="image/jpeg,image/png,image/webp">
+    <div class="result" id="preview-video"></div>
     <button class="go" data-modal="video">Generate Video</button>
     <div class="note">&#9888; Video is limited to 3 generations/day. Each takes 1-3 min.</div>
     <div class="log" id="log-video">Enter a prompt and generate.</div>
@@ -123,6 +126,9 @@ const indexHTML = `<!DOCTYPE html>
         <select id="i-n"><option>1</option><option>2</option><option>3</option><option>4</option></select>
       </div>
     </div>
+    <label>Character reference (optional &mdash; use a single frontal portrait)</label>
+    <input type="file" id="i-image" accept="image/jpeg,image/png">
+    <div class="result" id="preview-image"></div>
     <button class="go" data-modal="image">Generate Image</button>
     <div class="log" id="log-image">Enter a prompt and generate.</div>
     <div class="result" id="result-image"></div>
@@ -200,6 +206,26 @@ function setLog(modal, msg, isErr) {
 }
 function setResult(modal, html) { $("result-" + modal).innerHTML = html; }
 
+// Holds the selected image as a base64 data URL, per modal.
+const uploaded = { video: "", image: "" };
+
+function wireUpload(modal, inputId, previewId) {
+  const input = $(inputId);
+  if (!input) return;
+  input.addEventListener("change", () => {
+    const file = input.files[0];
+    if (!file) { uploaded[modal] = ""; $(previewId).innerHTML = ""; return; }
+    const reader = new FileReader();
+    reader.onload = () => {
+      uploaded[modal] = reader.result;
+      $(previewId).innerHTML = '<img src="' + reader.result + '" style="max-height:160px">';
+    };
+    reader.readAsDataURL(file);
+  });
+}
+wireUpload("video", "v-image", "preview-video");
+wireUpload("image", "i-image", "preview-image");
+
 document.querySelectorAll("button.go").forEach((btn) => {
   btn.addEventListener("click", () => run(btn.dataset.modal, btn));
 });
@@ -211,7 +237,7 @@ function run(modal, btn) {
 
 async function runSync(modal, btn) {
   const payloads = {
-    image: () => ({ prompt: $("i-prompt").value.trim(), model: $("i-model").value, aspect_ratio: $("i-aspect").value, n: parseInt($("i-n").value, 10) }),
+    image: () => ({ prompt: $("i-prompt").value.trim(), model: $("i-model").value, aspect_ratio: $("i-aspect").value, n: parseInt($("i-n").value, 10), image_file: uploaded.image }),
     speech: () => ({ text: $("s-text").value.trim(), model: $("s-model").value, voice_id: $("s-voice").value, emotion: $("s-emotion").value }),
     music: () => ({ prompt: $("m-prompt").value.trim(), lyrics: $("m-lyrics").value.trim(), model: $("m-model").value }),
   };
@@ -252,7 +278,7 @@ function runVideo(btn) {
   fetch("/api/video", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ prompt, model: $("v-model").value, resolution: $("v-resolution").value, duration: parseInt($("v-duration").value, 10) }),
+    body: JSON.stringify({ prompt, model: $("v-model").value, resolution: $("v-resolution").value, duration: parseInt($("v-duration").value, 10), first_frame_image: uploaded.video }),
   }).then(async (resp) => {
     if (!resp.ok) throw new Error(await resp.text());
     const reader = resp.body.getReader();
