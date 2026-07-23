@@ -1,7 +1,6 @@
 package main
 
 import (
-	"bufio"
 	"bytes"
 	"encoding/base64"
 	"encoding/hex"
@@ -18,10 +17,7 @@ import (
 
 const apiBase = "https://api.minimaxi.com"
 
-var (
-	apiKey    string
-	apiClient *http.Client
-)
+var apiClient *http.Client
 
 func buildClient() *http.Client {
 	tr := &http.Transport{}
@@ -71,34 +67,9 @@ type retrieveResp struct {
 	BaseResp baseResp `json:"base_resp"`
 }
 
-func loadEnv(path string) error {
-	f, err := os.Open(path)
-	if err != nil {
-		return err
-	}
-	defer f.Close()
-	sc := bufio.NewScanner(f)
-	for sc.Scan() {
-		line := strings.TrimSpace(sc.Text())
-		if line == "" || strings.HasPrefix(line, "#") {
-			continue
-		}
-		k, v, ok := strings.Cut(line, "=")
-		if !ok {
-			continue
-		}
-		k = strings.TrimSpace(k)
-		v = strings.Trim(strings.TrimSpace(v), `"'`)
-		if k == "key" {
-			apiKey = v
-		}
-	}
-	return sc.Err()
-}
-
-func apiGet(path string, out any) error {
+func apiGet(key, path string, out any) error {
 	req, _ := http.NewRequest(http.MethodGet, apiBase+path, nil)
-	req.Header.Set("Authorization", "Bearer "+apiKey)
+	req.Header.Set("Authorization", "Bearer "+key)
 	resp, err := apiClient.Do(req)
 	if err != nil {
 		return err
@@ -108,10 +79,10 @@ func apiGet(path string, out any) error {
 	return json.Unmarshal(body, out)
 }
 
-func apiPost(path string, in, out any) error {
+func apiPost(key, path string, in, out any) error {
 	buf, _ := json.Marshal(in)
 	req, _ := http.NewRequest(http.MethodPost, apiBase+path, bytes.NewReader(buf))
-	req.Header.Set("Authorization", "Bearer "+apiKey)
+	req.Header.Set("Authorization", "Bearer "+key)
 	req.Header.Set("Content-Type", "application/json")
 	resp, err := apiClient.Do(req)
 	if err != nil {
@@ -132,6 +103,11 @@ func writeErr(w http.ResponseWriter, code int, msg string) {
 	writeJSON(w, code, map[string]string{"error": msg})
 }
 
+// clientKey pulls the MiniMax key supplied by the browser per request.
+func clientKey(r *http.Request) string {
+	return strings.TrimSpace(r.Header.Get("X-API-Key"))
+}
+
 // hexToDataURL decodes hex-encoded audio bytes into an mp3 data URL playable
 // directly in an <audio> element.
 func hexToDataURL(hexAudio string) (string, error) {
@@ -145,6 +121,11 @@ func hexToDataURL(hexAudio string) (string, error) {
 func generateHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	key := clientKey(r)
+	if key == "" {
+		http.Error(w, "API key required — set it from the menu", http.StatusUnauthorized)
 		return
 	}
 	var in struct {
@@ -187,7 +168,7 @@ func generateHandler(w http.ResponseWriter, r *http.Request) {
 	send("status", `{"message":"Submitting generation task..."}`)
 
 	var cr createResp
-	err := apiPost("/v1/video_generation", createReq{
+	err := apiPost(key, "/v1/video_generation", createReq{
 		Model:           in.Model,
 		Prompt:          in.Prompt,
 		FirstFrameImage: in.FirstFrameImage,
@@ -210,7 +191,7 @@ func generateHandler(w http.ResponseWriter, r *http.Request) {
 	for time.Now().Before(deadline) {
 		time.Sleep(5 * time.Second)
 		var qr queryResp
-		if err := apiGet("/v1/query/video_generation?task_id="+cr.TaskID, &qr); err != nil {
+		if err := apiGet(key, "/v1/query/video_generation?task_id="+cr.TaskID, &qr); err != nil {
 			send("status", `{"message":"Polling (transient error, retrying)..."}`)
 			continue
 		}
@@ -234,7 +215,7 @@ func generateHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var rr retrieveResp
-	if err := apiGet("/v1/files/retrieve?file_id="+fileID, &rr); err != nil {
+	if err := apiGet(key, "/v1/files/retrieve?file_id="+fileID, &rr); err != nil {
 		fail("retrieve failed: " + err.Error())
 		return
 	}
@@ -260,6 +241,11 @@ func imageHandler(w http.ResponseWriter, r *http.Request) {
 		AspectRatio string `json:"aspect_ratio"`
 		N           int    `json:"n"`
 		ImageFile   string `json:"image_file"`
+	}
+	key := clientKey(r)
+	if key == "" {
+		writeErr(w, http.StatusUnauthorized, "API key required — set it from the menu")
+		return
 	}
 	if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
 		writeErr(w, http.StatusBadRequest, "bad request")
@@ -299,7 +285,7 @@ func imageHandler(w http.ResponseWriter, r *http.Request) {
 		} `json:"data"`
 		BaseResp baseResp `json:"base_resp"`
 	}
-	err := apiPost("/v1/image_generation", payload, &out)
+	err := apiPost(key, "/v1/image_generation", payload, &out)
 	if err != nil {
 		writeErr(w, http.StatusBadGateway, "request failed: "+err.Error())
 		return
@@ -322,6 +308,11 @@ func speechHandler(w http.ResponseWriter, r *http.Request) {
 		VoiceID string  `json:"voice_id"`
 		Emotion string  `json:"emotion"`
 		Speed   float64 `json:"speed"`
+	}
+	key := clientKey(r)
+	if key == "" {
+		writeErr(w, http.StatusUnauthorized, "API key required — set it from the menu")
+		return
 	}
 	if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
 		writeErr(w, http.StatusBadRequest, "bad request")
@@ -351,7 +342,7 @@ func speechHandler(w http.ResponseWriter, r *http.Request) {
 		} `json:"data"`
 		BaseResp baseResp `json:"base_resp"`
 	}
-	err := apiPost("/v1/t2a_v2", map[string]any{
+	err := apiPost(key, "/v1/t2a_v2", map[string]any{
 		"model":         in.Model,
 		"text":          in.Text,
 		"stream":        false,
@@ -384,6 +375,11 @@ func musicHandler(w http.ResponseWriter, r *http.Request) {
 		Lyrics string `json:"lyrics"`
 		Model  string `json:"model"`
 	}
+	key := clientKey(r)
+	if key == "" {
+		writeErr(w, http.StatusUnauthorized, "API key required — set it from the menu")
+		return
+	}
 	if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
 		writeErr(w, http.StatusBadRequest, "bad request")
 		return
@@ -413,7 +409,7 @@ func musicHandler(w http.ResponseWriter, r *http.Request) {
 		} `json:"data"`
 		BaseResp baseResp `json:"base_resp"`
 	}
-	err := apiPost("/v1/music_generation", payload, &out)
+	err := apiPost(key, "/v1/music_generation", payload, &out)
 	if err != nil {
 		writeErr(w, http.StatusBadGateway, "request failed: "+err.Error())
 		return
@@ -431,16 +427,6 @@ func musicHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func main() {
-	if k := os.Getenv("KEY"); k != "" {
-		apiKey = k
-	} else if k := os.Getenv("key"); k != "" {
-		apiKey = k
-	} else if err := loadEnv(".env"); err != nil {
-		log.Fatalf("no KEY env var and cannot read .env: %v", err)
-	}
-	if apiKey == "" {
-		log.Fatal("no API key: set KEY env var or 'key=' in .env")
-	}
 	apiClient = buildClient()
 
 	http.HandleFunc("/api/video", generateHandler)

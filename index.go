@@ -41,6 +41,32 @@ const indexHTML = `<!DOCTYPE html>
     -webkit-text-fill-color: transparent; width: fit-content;
   }
   .sub { font-size: 13px; color: var(--fg-muted); margin: 0 0 24px; }
+  .topbar { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+  .menu { position: relative; flex: none; }
+  .menu-btn {
+    background: var(--surface); color: var(--fg-muted); border: 1px solid var(--border);
+    border-radius: var(--radius); width: 40px; height: 40px; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center;
+    transition: color .2s ease, border-color .2s ease;
+  }
+  .menu-btn:hover { color: var(--fg); border-color: var(--primary); }
+  .menu-btn:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+  .menu-panel {
+    position: absolute; top: 48px; right: 0; width: 280px; z-index: 20;
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 14px; box-shadow: 0 12px 32px rgba(0,0,0,.5); animation: fade .18s ease;
+  }
+  .menu-title { font-size: 14px; font-weight: 600; color: var(--fg); margin-bottom: 6px; }
+  .menu-panel input { margin-top: 10px; }
+  .menu-row { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; }
+  .key-state { font-size: 12px; color: var(--fg-dim); }
+  .key-state.set { color: #34d399; }
+  .menu-save {
+    background: var(--grad); color: #fff; border: 0; border-radius: 8px;
+    padding: 7px 16px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit;
+  }
+  .menu-save:hover { filter: brightness(1.1); }
+  .menu-save:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
   .tabs { display: flex; gap: 2px; margin-bottom: 24px; border-bottom: 1px solid var(--border); }
   .tab {
     padding: 10px 18px; font-size: 14px; font-weight: 500; color: var(--fg-muted); cursor: pointer;
@@ -112,8 +138,26 @@ const indexHTML = `<!DOCTYPE html>
 </head>
 <body>
 <div class="wrap">
-  <h1>MiniMax Playground</h1>
-  <p class="sub">Generate video, images, speech and music with one Token Plan key.</p>
+  <div class="topbar">
+    <div>
+      <h1>MiniMax Playground</h1>
+      <p class="sub">Generate video, images, speech and music with your Token Plan key.</p>
+    </div>
+    <div class="menu">
+      <button class="menu-btn" id="menu-btn" aria-label="Menu" aria-haspopup="true" aria-expanded="false">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
+      </button>
+      <div class="menu-panel" id="menu-panel" role="menu" hidden>
+        <div class="menu-title">API Key</div>
+        <div class="hint" style="margin-top:0">Stored in memory for this session only. Cleared on refresh.</div>
+        <input type="password" id="key-input" placeholder="sk-cp-..." autocomplete="off">
+        <div class="menu-row">
+          <span class="key-state" id="key-state">Not set</span>
+          <button class="menu-save" id="key-save">Save</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <div class="tabs">
     <button class="tab active" data-tab="video">Video</button>
@@ -250,6 +294,35 @@ const indexHTML = `<!DOCTYPE html>
 <script>
 const $ = (id) => document.getElementById(id);
 
+// MiniMax API key, held in memory for this session only.
+let apiKey = "";
+
+const menuBtn = $("menu-btn"), menuPanel = $("menu-panel");
+function toggleMenu(open) {
+  const show = open === undefined ? menuPanel.hidden : open;
+  menuPanel.hidden = !show;
+  menuBtn.setAttribute("aria-expanded", String(show));
+  if (show) $("key-input").focus();
+}
+menuBtn.addEventListener("click", (e) => { e.stopPropagation(); toggleMenu(); });
+document.addEventListener("click", (e) => {
+  if (!menuPanel.hidden && !menuPanel.contains(e.target) && e.target !== menuBtn) toggleMenu(false);
+});
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") toggleMenu(false); });
+
+function refreshKeyState() {
+  const el = $("key-state");
+  if (apiKey) { el.textContent = "Key set ✓"; el.classList.add("set"); }
+  else { el.textContent = "Not set"; el.classList.remove("set"); }
+}
+$("key-save").addEventListener("click", () => {
+  apiKey = $("key-input").value.trim();
+  refreshKeyState();
+  toggleMenu(false);
+});
+$("key-input").addEventListener("keydown", (e) => { if (e.key === "Enter") $("key-save").click(); });
+refreshKeyState();
+
 document.querySelectorAll(".tab").forEach((t) => {
   t.addEventListener("click", () => {
     document.querySelectorAll(".tab").forEach((x) => x.classList.remove("active"));
@@ -297,6 +370,11 @@ document.querySelectorAll("button.go").forEach((btn) => {
 });
 
 function run(modal, btn) {
+  if (!apiKey) {
+    setLog(modal, "Set your API key first — open the menu (top right).", "error");
+    toggleMenu(true);
+    return;
+  }
   if (modal === "video") return runVideo(btn);
   return runSync(modal, btn);
 }
@@ -317,7 +395,7 @@ async function runSync(modal, btn) {
   try {
     const resp = await fetch("/api/" + modal, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", "X-API-Key": apiKey },
       body: JSON.stringify(body),
     });
     const data = await resp.json();
@@ -343,7 +421,7 @@ function runVideo(btn) {
   setLog("video", "Starting...", "working");
   fetch("/api/video", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", "X-API-Key": apiKey },
     body: JSON.stringify({ prompt, model: $("v-model").value, resolution: $("v-resolution").value, duration: parseInt($("v-duration").value, 10), first_frame_image: uploaded.video }),
   }).then(async (resp) => {
     if (!resp.ok) throw new Error(await resp.text());

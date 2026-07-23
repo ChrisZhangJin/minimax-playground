@@ -31,7 +31,9 @@ All share base URL `https://api.minimaxi.com` and `Authorization: Bearer <key>`.
 
 ## Architecture
 
-Single Go binary, stdlib only, key loaded from `KEY` env var (falls back to `.env`).
+Single Go binary, stdlib only. The MiniMax key is supplied by the browser per request
+via the `X-API-Key` header (entered in the top-right menu, held in memory for the session
+only — never persisted). Requests without a key return 401.
 
 - Shared `apiClient` + auth + base URL.
 - One handler per modality: `/api/video` (SSE), `/api/image`, `/api/speech`, `/api/music`.
