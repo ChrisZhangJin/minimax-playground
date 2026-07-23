@@ -134,6 +134,30 @@ const indexHTML = `<!DOCTYPE html>
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; }
   }
+
+  /* Responsive: 1024 / 768 / 375 design-library breakpoints */
+  @media (max-width: 1024px) {
+    h1 { font-size: 22px; }
+    .wrap { max-width: 640px; }
+  }
+  @media (max-width: 768px) {
+    body { padding: 24px 14px; }
+    .wrap { max-width: 100%; }
+    h1 { font-size: 20px; }
+    .sub { font-size: 12px; margin-bottom: 18px; }
+    .tabs { overflow-x: auto; scrollbar-width: none; }
+    .tabs::-webkit-scrollbar { display: none; }
+    .tab { padding: 10px 14px; font-size: 13px; }
+    .row { flex-direction: column; gap: 0; }
+    .menu-panel { width: calc(100vw - 56px); right: -8px; }
+    textarea { min-height: 80px; }
+  }
+  @media (max-width: 375px) {
+    body { padding: 16px 12px; }
+    h1 { font-size: 18px; }
+    button.go { padding: 12px; font-size: 14px; }
+    .log { padding: 10px 12px; }
+  }
 </style>
 </head>
 <body>
